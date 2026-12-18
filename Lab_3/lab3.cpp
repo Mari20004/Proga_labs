@@ -12,7 +12,6 @@
 
 using namespace std;
 
-
 bool isDigit(char c)
 {
     return c >= '0' && c <= '9';
@@ -27,7 +26,6 @@ bool isSpace(char c)
 {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r';
 }
-
 
 char upperLetter(char c)
 {
@@ -56,8 +54,6 @@ void printWords(const vector<string>& words)
     }
     cout << "\n";
 }
-
-
 
 bool readText(string& text)
 {
@@ -105,7 +101,6 @@ bool readText(string& text)
     }
     return true;
 }
-
 
 bool getWords(const string& text, vector<string>& words)
 {
@@ -157,9 +152,8 @@ bool getWords(const string& text, vector<string>& words)
     return true;
 }
 
-
-
-string editText(const string& text) {
+string editText(const string& text)
+{
     string result;
     int i = 0;
     int n = (int)text.length();
@@ -185,20 +179,27 @@ string editText(const string& text) {
         }
         else
         {
-            // Из нескольких знаков оставляем один. Многоточие сохраняем.
             char sign = text[i];
+            char lastSign = sign;
             int dots = 0;
+            bool ellipsis = false;
             while (i < n && !isLetter(text[i]) && !isDigit(text[i]))
             {
+                if (!isSpace(text[i]))
+                    lastSign = text[i];
                 if (text[i] == '.')
+                {
                     dots++;
-                else if (!isSpace(text[i]))
+                    if (dots == 3)
+                        ellipsis = true;
+                }
+                else
                     dots = 0;
                 i++;
             }
-            if (dots >= 3)
+            if (ellipsis)
                 result += "...";
-            else if (i == n)
+            else if (i == n && lastSign == '.')
                 result += '.';
             else
                 result += sign;
@@ -206,9 +207,6 @@ string editText(const string& text) {
     }
     return result;
 }
-
-
-
 
 vector<string> reverseWords(const vector<string>& words)
 {
@@ -218,8 +216,6 @@ vector<string> reverseWords(const vector<string>& words)
     return result;
 }
 
-// Сравнение без учёта регистра. Если начало одинаковое, то более
-// короткое слово идёт раньше. Например, cat идёт перед catalog.
 int compareWords(const string& a, const string& b)
 {
     int i = 0;
@@ -232,7 +228,6 @@ int compareWords(const string& a, const string& b)
     }
     return (int)a.length() - (int)b.length();
 }
-
 
 vector<string> alphabetWords(vector<string> words)
 {
@@ -268,7 +263,6 @@ vector<string> wordsWithoutDigits(const vector<string>& words)
     return result;
 }
 
-// Проверяем, встречается ли буква с номером i ещё раз справа от неё.
 bool repeats(const string& word, int i)
 {
     for (int j = i + 1; j < (int)word.length(); j++)
@@ -287,7 +281,7 @@ vector<string> wordsWithRepeatedLetters(const vector<string>& words)
             if (isLetter(word[i]) && repeats(word, i))
             {
                 result.push_back(word);
-                break;    // даже если повторяются две буквы, выводим слово один раз
+                break;
             }
         }
     }
@@ -332,9 +326,6 @@ vector<string> groupWords(const vector<string>& words)
         result.push_back(word);
     return result;
 }
-
-
-// ПУНКТ 4. Преобразование слов
 
 void printCapital(vector<string> words)
 {
@@ -390,7 +381,6 @@ void removeSymbols(const vector<string>& words)
 
 void replaceDigits(vector<string> words)
 {
-    // У нуля нет соответствующей буквы, поэтому оставляем его как есть.
     for (string& word : words)
         for (char& c : word)
             if (c >= '1' && c <= '9')
@@ -431,7 +421,6 @@ void printColumns(const vector<string>& words)
     if (words.size() > 10)
         columns = 3;
 
-    // 10 мест под самое длинное слово и ещё 2 под пробелы.
     for (int i = 0; i < (int)words.size(); i++)
     {
         cout << right << setw(12) << words[i];
@@ -439,13 +428,6 @@ void printColumns(const vector<string>& words)
             cout << "\n";
     }
 }
-
-
-
-// ПУНКТ 5. Поиск всех вхождений подстроки
-
-// 1. Линейный поиск. Пробуем поставить образец на каждую позицию,
-// начиная с которой он ещё помещается в строке.
 
 vector<int> linearSearch(const string& text, const string& pattern)
 {
@@ -466,9 +448,6 @@ vector<int> linearSearch(const string& text, const string& pattern)
     return result;
 }
 
-// 2. Кнут-Моррис-Пратт (КМП).
-// prefix[i] - длина самого длинного начала, совпадающего с концом
-// части образца от 0 до i, кроме неё самой. Для ababa это aba (3).
 vector<int> makePrefix(const string& pattern)
 {
     vector<int> prefix(pattern.length(), 0);
@@ -492,7 +471,7 @@ vector<int> kmpSearch(const string& text, const string& pattern)
         return result;
 
     vector<int> prefix = makePrefix(pattern);
-    int j = 0;    // сколько символов образца уже совпало
+    int j = 0;
     for (int i = 0; i < (int)text.length(); i++)
     {
         while (j > 0 && text[i] != pattern[j])
@@ -502,14 +481,45 @@ vector<int> kmpSearch(const string& text, const string& pattern)
         if (j == m)
         {
             result.push_back(i - m + 1);
-            j = prefix[j - 1];    // в ababa подстрока aba начинается и с 0, и с 2
+            j = prefix[j - 1];
         }
     }
     return result;
 }
 
-// 3. Бойер-Мур. Используем правило плохого символа.
-// last[c] - последняя позиция символа c в образце, -1 - его там нет.
+vector<int> makeGoodSuffix(const string& pattern)
+{
+    int m = (int)pattern.length();
+    vector<int> shift(m + 1, 0);
+    vector<int> border(m + 1);
+
+    int i = m;
+    int j = m + 1;
+    border[i] = j;
+    while (i > 0)
+    {
+        while (j <= m && pattern[i - 1] != pattern[j - 1])
+        {
+            if (shift[j] == 0)
+                shift[j] = j - i;
+            j = border[j];
+        }
+        i--;
+        j--;
+        border[i] = j;
+    }
+
+    j = border[0];
+    for (i = 0; i <= m; i++)
+    {
+        if (shift[i] == 0)
+            shift[i] = j;
+        if (i == j)
+            j = border[j];
+    }
+    return shift;
+}
+
 vector<int> boyerMooreSearch(const string& text, const string& pattern)
 {
     vector<int> result;
@@ -524,29 +534,32 @@ vector<int> boyerMooreSearch(const string& text, const string& pattern)
     for (int i = 0; i < m; i++)
         last[(unsigned char)pattern[i]] = i;
 
+    vector<int> goodSuffix = makeGoodSuffix(pattern);
     int i = 0;
+    int known = 0;
     while (i <= n - m)
     {
-        int j = m - 1;    // сравниваем справа налево
-        while (j >= 0 && pattern[j] == text[i + j])
+        int j = m - 1;
+        while (j >= known && pattern[j] == text[i + j])
             j--;
 
-        if (j < 0)
+        if (j < known)
         {
             result.push_back(i);
-            i++;
+            i += goodSuffix[0];
+            known = m - goodSuffix[0];
         }
         else
         {
             int shift = j - last[(unsigned char)text[i + j]];
-            if (shift < 1)
-                shift = 1;
+            if (shift < goodSuffix[j + 1])
+                shift = goodSuffix[j + 1];
             i += shift;
+            known = 0;
         }
     }
     return result;
 }
-
 
 void printPositions(const vector<int>& positions)
 {
@@ -556,7 +569,6 @@ void printPositions(const vector<int>& positions)
         cout << index << " ";
     cout << "\n";
 }
-
 
 void searchText(const string& text)
 {
@@ -585,16 +597,13 @@ void searchText(const string& text)
         cout << "Ошибка: результаты отличаются.\n";
 }
 
-
-// Сравнение времени работы алгоритмов
-
-
 double measureTime(const string& text, const string& pattern, int count,
                    vector<int> search(const string&, const string&))
 {
+    volatile size_t total = 0;
     auto start = chrono::steady_clock::now();
     for (int i = 0; i < count; i++)
-        search(text, pattern);
+        total = total + search(text, pattern).size();
     auto finish = chrono::steady_clock::now();
     chrono::duration<double, micro> time = finish - start;
     return time.count() / count;
@@ -621,7 +630,7 @@ void compareTime()
     cout << fixed << setprecision(3);
     for (int n : {1000, 10000, 100000})
     {
-        int count = (n == 1000) ? 1000 : 50;
+        int count = 10000000 / n;
         string text;
         for (int i = 0; i < n; i++)
             text += 'a' + i % 26;
@@ -630,19 +639,12 @@ void compareTime()
         testSearch(text, "abcdefghijklmnopqrst", count);
     }
 
-    // Почти весь образец совпадает. Линейному поиску приходится
-    // каждый раз доходить до буквы b в самом конце.
     string repeated;
     for (int i = 0; i < 100000; i++)
         repeated += 'a';
-    testSearch(repeated, "aaaaaaaaaaaaaaaaaaab", 50);
-    testSearch(repeated, "aaaaa", 50);
+    testSearch(repeated, "aaaaaaaaaaaaaaaaaaab", 100);
+    testSearch(repeated, "aaaaa", 100);
 }
-
-
-
-// Индивидуальное задание №2. Удаление дубликатов слов
-
 
 void printUnique(const vector<string>& words)
 {
@@ -659,22 +661,64 @@ void printUnique(const vector<string>& words)
             }
         }
         if (!found)
-            result.push_back(word);    // сохраняем написание первого слова
+            result.push_back(word);
     }
     printWords(result);
 }
 
+bool checkEdit(const string& text, const string& expected)
+{
+    string result = editText(text);
+    if (result == expected)
+        return true;
+    cout << "Ошибка правки строки [" << text << "]. Получили [" << result
+         << "], ожидали [" << expected << "]\n";
+    return false;
+}
 
+bool checkSearch(const string& text, const string& pattern, const vector<int>& expected)
+{
+    vector<int> a = linearSearch(text, pattern);
+    vector<int> b = kmpSearch(text, pattern);
+    vector<int> c = boyerMooreSearch(text, pattern);
+    if (a == expected && b == expected && c == expected)
+        return true;
+    cout << "Ошибка поиска образца [" << pattern << "] в строке [" << text << "]\n";
+    return false;
+}
 
-// Главная функция
+int runTests()
+{
+    int errors = 0;
+    if (!checkEdit("word , word", "Word, Word")) errors++;
+    if (!checkEdit("word...word", "Word... Word")) errors++;
+    if (!checkEdit("word!!?", "Word!")) errors++;
+    if (!checkEdit("word!!? next.", "Word! Next.")) errors++;
+    if (!checkEdit("  word   .  ", "Word.")) errors++;
+    if (!checkEdit("word. . .word.", "Word. Word.")) errors++;
+    if (!checkEdit("word....! next.", "Word... Next.")) errors++;
+    if (!checkEdit("!!?.", ".")) errors++;
 
+    if (!checkSearch("aaaaaaaa", "aaaaa", {0, 1, 2, 3})) errors++;
+    if (!checkSearch("aaaaabaaaaa", "aaaaa", {0, 6})) errors++;
+    if (!checkSearch("abababa", "aba", {0, 2, 4})) errors++;
+    if (!checkSearch("xababcab", "abcab", {3})) errors++;
+    if (!checkSearch("aaaaaa", "aaab", {})) errors++;
+    if (!checkSearch("abc", "c", {2})) errors++;
 
-int main()
+    cout << "Проверка правки и поиска завершена. Ошибок: " << errors << "\n";
+    return errors == 0 ? 0 : 1;
+}
+
+int main(int argc, char* argv[])
 {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 #endif
+
+    if (argc == 2 && string(argv[1]) == "--test")
+        return runTests();
 
     cout << "===== Лабораторная работа №3. Обработка строк =====\n\n";
     string text;

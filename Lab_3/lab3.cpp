@@ -1,5 +1,6 @@
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <iomanip>
@@ -102,7 +103,7 @@ bool readText(string& text)
     return true;
 }
 
-bool getWords(const string& text, vector<string>& words)
+bool getWords(const string& text, vector<string>& words, ostream& messages = cout)
 {
     int end = (int)text.length() - 1;
     while (end >= 0 && isSpace(text[end]))
@@ -110,7 +111,7 @@ bool getWords(const string& text, vector<string>& words)
 
     if (end < 0 || text[end] != '.')
     {
-        cout << "В конце строки должна стоять точка.\n";
+        messages << "В конце строки должна стоять точка.\n";
         return false;
     }
 
@@ -123,7 +124,7 @@ bool getWords(const string& text, vector<string>& words)
             word += c;
             if (word.length() > 10)
             {
-                cout << "В слове больше 10 символов.\n";
+                messages << "В слове больше 10 символов.\n";
                 return false;
             }
         }
@@ -133,7 +134,7 @@ bool getWords(const string& text, vector<string>& words)
                 c != ':' && c != ';' && c != '-' && c != '"' && c != '\'' &&
                 c != '(' && c != ')')
             {
-                cout << "Недопустимый символ. Используйте латиницу, цифры и знаки препинания.\n";
+                messages << "Недопустимый символ. Используйте латиницу, цифры и знаки препинания.\n";
                 return false;
             }
             if (word.length() > 0)
@@ -146,7 +147,7 @@ bool getWords(const string& text, vector<string>& words)
 
     if (words.size() < 1 || words.size() > 50)
     {
-        cout << "Нужно ввести от 1 до 50 слов.\n";
+        messages << "Нужно ввести от 1 до 50 слов.\n";
         return false;
     }
     return true;
@@ -666,6 +667,17 @@ void printUnique(const vector<string>& words)
     printWords(result);
 }
 
+bool checkWords(const string& text, bool expectedValid, const vector<string>& expected)
+{
+    vector<string> words;
+    ostringstream messages;
+    bool valid = getWords(text, words, messages);
+    if (valid == expectedValid && words == expected)
+        return true;
+    cout << "Ошибка разбиения строки [" << text << "]\n" << messages.str();
+    return false;
+}
+
 bool checkEdit(const string& text, const string& expected)
 {
     string result = editText(text);
@@ -690,6 +702,16 @@ bool checkSearch(const string& text, const string& pattern, const vector<int>& e
 int runTests()
 {
     int errors = 0;
+    if (!checkWords("", false, {})) errors++;
+    if (!checkWords("   ", false, {})) errors++;
+    if (!checkWords(".", false, {})) errors++;
+    if (!checkWords("word.", true, {"word"})) errors++;
+    if (!checkWords("word.   ", true, {"word"})) errors++;
+    if (!checkWords("word!", false, {})) errors++;
+    if (!checkWords("word!   ", false, {})) errors++;
+
+    if (!checkEdit("word!", "Word!")) errors++;
+    if (!checkEdit("word!   ", "Word!")) errors++;
     if (!checkEdit("word , word", "Word, Word")) errors++;
     if (!checkEdit("word...word", "Word... Word")) errors++;
     if (!checkEdit("word!!?", "Word!")) errors++;
@@ -699,6 +721,8 @@ int runTests()
     if (!checkEdit("word....! next.", "Word... Next.")) errors++;
     if (!checkEdit("!!?.", ".")) errors++;
 
+    if (!checkSearch("aaaaaa", "aaa", {0, 1, 2, 3})) errors++;
+    if (!checkSearch("abababab", "abab", {0, 2, 4})) errors++;
     if (!checkSearch("aaaaaaaa", "aaaaa", {0, 1, 2, 3})) errors++;
     if (!checkSearch("aaaaabaaaaa", "aaaaa", {0, 6})) errors++;
     if (!checkSearch("abababa", "aba", {0, 2, 4})) errors++;
@@ -706,7 +730,7 @@ int runTests()
     if (!checkSearch("aaaaaa", "aaab", {})) errors++;
     if (!checkSearch("abc", "c", {2})) errors++;
 
-    cout << "Проверка правки и поиска завершена. Ошибок: " << errors << "\n";
+    cout << "Проверка ввода, правки и поиска завершена. Ошибок: " << errors << "\n";
     return errors == 0 ? 0 : 1;
 }
 
